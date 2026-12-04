@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Плантация — поддержка проекта</title>
+<style>
+  :root{
+    --bg:#0f1512; --panel:#17201b; --panel2:#1e2a23;
+    --text:#e8f0ea; --muted:#8fa398;
+    --accent:#e0526b; --green:#4caf7d; --border:#2a3a31;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:radial-gradient(circle at 20% 0%, #1a2a22 0%, var(--bg) 55%);color:var(--text);min-height:100vh;line-height:1.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 20px 80px}
+  header{text-align:center;margin-bottom:28px}
+  h1{font-size:clamp(26px,4vw,42px);font-weight:800;background:linear-gradient(90deg,#ff9eb5,#e0526b 45%,#4caf7d);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:10px}
+  .sub{color:var(--muted);max-width:680px;margin:0 auto;font-size:15px}
+  .progress-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:22px 24px;margin:26px 0}
+  .progress-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .progress-top b{font-size:22px}
+  .goal-label{color:var(--muted);font-size:14px}
+  .bar{height:14px;background:#0c1310;border-radius:99px;overflow:hidden;position:relative}
+  .bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),#7ed6a5);border-radius:99px;transition:width .5s ease}
+  .bar-mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--accent);left:15%}
+  .bar-mark::after{content:"300 000 ₽ — порог запуска";position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--accent);white-space:nowrap}
+  .progress-note{font-size:13px;color:var(--muted);margin-top:34px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+  .legend-item{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--border);padding:6px 12px;border-radius:99px}
+  .dot{width:12px;height:12px;border-radius:3px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+  .cell{aspect-ratio:1/1;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#b9c9c0;background:var(--panel2);border:1px solid var(--border);transition:all .2s;padding:2px;overflow:hidden;text-align:center;font-family:inherit}
+  .cell:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  .cell .price{font-size:11px;opacity:.8}
+  .cell .name{font-size:9px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;display:none}
+  .cell.taken .name{display:block}
+  .cell.taken{cursor:default;color:#0c1310}
+  .cell.taken:hover{transform:none;box-shadow:none}
+  .cell.taken .price{display:none}
+  .t100{background:#3f7d5e} .t300{background:#4caf7d} .t500{background:#e0526b;color:#fff} .t1000{background:#c93a54;color:#fff} .t2000{background:#8a5cf5;color:#fff} .t5000{background:#e0a92e;color:#2a1f00}
+  .pending{opacity:.55;font-style:italic}
+  .f100{border-color:#33564a} .f300{border-color:#3d9268} .f500{border-color:#7a3244} .f1000{border-color:#5e2431} .f2000{border-color:#4a3670} .f5000{border-color:#6b5520}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .overlay.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:28px;max-width:420px;width:100%;animation:pop .18s ease}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal h3{font-size:20px;margin-bottom:6px}
+  .modal .amount-big{font-size:32px;font-weight:800;color:var(--accent);margin:8px 0 4px}
+  .modal p{font-size:13px;color:var(--muted);margin-bottom:18px}
+  .modal label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .modal input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:#0c1310;color:var(--text);font-size:15px;font-family:inherit;outline:none}
+  .modal input:focus{border-color:var(--green)}
+  .modal-actions{display:flex;gap:10px;margin-top:20px}
+  .btn{flex:1;padding:13px;border-radius:10px;border:none;cursor:pointer;font-size:14px;font-weight:700;font-family:inherit}
+  .btn:hover{filter:brightness(1.12)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+  .legal{margin-top:40px;font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:20px}
+  .legal b{color:#b9c9c0}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#3d9268;color:#fff;padding:12px 22px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;transition:all .3s;z-index:60}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.err{background:#c93a54}
+  .loader{text-align:center;color:var(--muted);padding:40px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Плантация малины и клубники</h1>
+    <p class="sub">Поддержите запуск проекта. Выберите виртуальный участок — он станет вашим на карте плантации. Это добровольное пожертвование, а не покупка товара.</p>
+  </header>
+
+  <div class="progress-card">
+    <div class="progress-top">
+      <div><div class="goal-label">Собрано (подтверждено)</div><b id="collected">— ₽</b></div>
+      <div style="text-align:right"><div class="goal-label">Цель</div><b>2 000 000 ₽</b></div>
+    </div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div><div class="bar-mark"></div></div>
+    <div class="progress-note">
+      Если сбор не достигнет <b style="color:var(--accent)">300 000 ₽</b> — все средства будут переданы детскому дому. С 300 000 ₽ начинаем подготовку участка. Проект бессрочный.
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="dot" style="background:#3f7d5e"></span>100 ₽</span>
+    <span class="legend-item"><span class="dot" style="background:#4caf7d"></span>300 ₽</span>
+    <span class="legend-item"><span class="dot" style="background:#e0526b"></span>500 ₽</span>
+    <span class="legend-item"><span class="dot" style="background:#c93a54"></span>1 000 ₽</span>
+    <span class="legend-item"><span class="dot" style="background:#8a5cf5"></span>2 000 ₽</span>
+    <span class="legend-item"><span class="dot" style="background:#e0a92e"></span>5 000 ₽</span>
+  </div>
+
+  <div id="grid" class="grid"><div class="loader">Загрузка карты участков…</div></div>
+
+  <div class="legal">
+    <b>Публичная оферта о добровольном пожертвовании.</b><br>
+    Перечисляя средства, вы совершаете добровольное пожертвование на реализацию проекта. Пожертвование не является оплатой товаров, работ или услуг, не даёт права требовать встречного исполнения и не подлежит возврату, за исключением случаев, предусмотренных законом. При сумме сбора менее 300 000 ₽ средства направляются на благотворительность (детский дом). Все поступления и расходы публикуются в открытом отчёте. Проект не имеет срока окончания.
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3>Занять участок</h3>
+    <div class="amount-big" id="mAmount">— ₽</div>
+    <p>Введите имя для подписи на клетке. После этого вы перейдёте к оплате. Участок закрепится после подтверждения поступления средств.</p>
+    <label for="mName">Ваше имя</label>
+    <input id="mName" type="text" maxlength="14" placeholder="Например, Анна" autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Отмена</button>
+      <button class="btn btn-primary" id="btnConfirm" onclick="confirmTake()">Поддержать</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://bgvzcxjuybtwciculerl.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_zntNwBc2BKhFpusjq_WUTQ_OSwLa1zJ";
+const DONATE_URL = "https://tinyurl.com/Sad-mechty";
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let state = [];
+let current = null;
+
+const fmt = n => n.toLocaleString("ru-RU") + " ₽";
+const escapeHtml = s => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+async function loadCells(){
+  const { data, error } = await sb.from("cells").select("*").order("id");
+  if(error){
+    document.getElementById("grid").innerHTML = `<div class="loader">Ошибка загрузки: ${escapeHtml(error.message)}</div>`;
+    return;
+  }
+  state = data;
+  render();
+}
+
+function render(){
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  let total = 0;
+
+  state.forEach(c=>{
+    const b = document.createElement("button");
+    b.className = "cell";
+
+    if(c.status === "free"){
+      b.classList.add("f" + c.price);
+      b.innerHTML = `<span class="price">${fmt(c.price)}</span>`;
+      b.onclick = () => openModal(c);
+    }else{
+      b.classList.add("t" + c.price, "taken");
+      if(c.status === "pending") b.classList.add("pending");
+      b.innerHTML = `<span class="price">${fmt(c.price)}</span><span class="name">${escapeHtml(c.supporter_name || "—")}</span>`;
+      b.onclick = () => showToast(`${c.supporter_name} — ${fmt(c.price)}` + (c.status === "pending" ? " (оплата проверяется)" : ""));
+      if(c.status === "paid") total += c.price;
+    }
+    grid.appendChild(b);
+  });
+
+  document.getElementById("collected").textContent = fmt(total);
+  document.getElementById("barFill").style.width = Math.min(100, total / 2_000_000 * 100) + "%";
+}
+
+function openModal(cell){
+  current = cell;
+  document.getElementById("mAmount").textContent = fmt(cell.price);
+  document.getElementById("mName").value = "";
+  document.getElementById("mName").style.borderColor = "";
+  document.getElementById("overlay").classList.add("show");
+  setTimeout(()=>document.getElementById("mName").focus(), 50);
+}
+
+function closeModal(){
+  document.getElementById("overlay").classList.remove("show");
+  current = null;
+}
+
+async function confirmTake(){
+  if(!current) return;
+  const name = document.getElementById("mName").value.trim();
+  if(name.length < 2){
+    const inp = document.getElementById("mName");
+    inp.focus(); inp.style.borderColor = "#e0526b";
+    return;
+  }
+  const btn = document.getElementById("btnConfirm");
+  btn.disabled = true; btn.textContent = "Бронируем…";
+
+  const { error } = await sb.rpc("reserve_cell", { p_id: current.id, p_name: name });
+
+  btn.disabled = false; btn.textContent = "Поддержать";
+
+  if(error){
+    showToast("Не удалось: " + error.message, true);
+    return;
+  }
+
+  closeModal();
+  await loadCells();
+  showToast(`Участок забронирован за «${name}». Переходим к оплате…`);
+  setTimeout(()=> window.open(DONATE_URL, "_blank"), 800);
+}
+
+let toastTimer;
+function showToast(msg, isErr){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.toggle("err", !!isErr);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 3500);
+}
+
+document.getElementById("overlay").addEventListener("click", e=>{ if(e.target.id === "overlay") closeModal(); });
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape") closeModal();
+  if(e.key === "Enter" && document.getElementById("overlay").classList.contains("show")) confirmTake();
+});
+
+loadCells();
+setInterval(loadCells, 20000);
+</script>
+</body>
+</html>
