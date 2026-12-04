@@ -107,7 +107,6 @@
   .cell.taken .price { display: none; }
   .pending { opacity: 0.5; filter: grayscale(0.5); }
 
-  /* Цвета свободных клеток (светлые) */
   .f100 { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
   .f300 { background: #f1f8e9; color: #33691e; border: 1px solid #dcedc8; }
   .f500 { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
@@ -115,7 +114,6 @@
   .f2000 { background: #e8eaf6; color: #283593; border: 1px solid #c5cae9; }
   .f5000 { background: #fff8e1; color: #ff8f00; border: 1px solid #ffecb3; }
 
-  /* Цвета занятых клеток (яркие) */
   .t100 { background: #66bb6a; color: white; }
   .t300 { background: #43a047; color: white; }
   .t500 { background: #ef5350; color: white; }
@@ -131,7 +129,7 @@
 
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
   .overlay.show { display: flex; }
-  .modal { background: white; border-radius: 24px; padding: 30px; max-width: 400px; width: 100%; animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); text-align: center; }
+  .modal { background: white; border-radius: 24px; padding: 30px; max-width: 420px; width: 100%; animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); text-align: center; }
   @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .modal h3 { font-size: 24px; color: var(--dark-green); margin-bottom: 10px; }
   .modal .amount-big { font-size: 36px; font-weight: 800; color: var(--red); margin-bottom: 15px; }
@@ -146,6 +144,7 @@
   .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--dark-green); color: white; padding: 15px 30px; border-radius: 50px; font-size: 16px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.2); opacity: 0; transition: 0.4s; z-index: 100; }
   .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
   .legal { margin-top: 40px; font-size: 12px; color: #888; text-align: center; background: white; padding: 20px; border-radius: 20px; }
+  .sbp-alert { background: #e3f2fd; color: #1565c0; padding: 10px; border-radius: 8px; font-size: 13px; margin-bottom: 15px; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -216,16 +215,38 @@
   </div>
 </div>
 
+<!-- Окно 1: Ввод имени -->
 <div class="overlay" id="overlay">
   <div class="modal">
     <h3>Занять участок</h3>
     <div class="amount-big" id="mAmount">— ₽</div>
-    <p>Введите имя для подписи на клетке. После этого вы перейдёте к оплате. Участок закрепится после подтверждения поступления средств.</p>
+    <p>Введите имя для подписи на клетке.</p>
     <input id="mName" type="text" maxlength="14" placeholder="Ваше имя" autocomplete="off">
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal()">Отмена</button>
-      <button class="btn btn-primary" id="btnConfirm" onclick="confirmTake()">Поддержать</button>
+      <button class="btn btn-primary" id="btnConfirm" onclick="confirmTake()">Забронировать</button>
     </div>
+  </div>
+</div>
+
+<!-- Окно 2: Оплата -->
+<div class="overlay" id="overlayQR">
+  <div class="modal">
+    <h3>Участок забронирован!</h3>
+    <div class="amount-big" id="mAmountQR">— ₽</div>
+    
+    <div class="sbp-alert">
+      ⚠️ Ссылка работает только на телефоне.<br>
+      Если вы с компьютера, наведите камеру телефона на экран.
+    </div>
+
+    <p>Нажмите кнопку ниже, чтобы перейти к оплате через приложение банка.</p>
+    
+    <button class="btn btn-primary" style="width: 100%; margin-bottom: 15px; padding: 18px;" onclick="window.open('https://tinyurl.com/Sad-mechty', '_blank')">
+      Перейти к оплате
+    </button>
+    
+    <button class="btn btn-ghost" onclick="closeQR()" style="width: 100%;">Я уже оплатил(а)</button>
   </div>
 </div>
 
@@ -235,7 +256,6 @@
 <script>
 const SUPABASE_URL = "https://bgvzcxjuybtwciculerl.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_zntNwBc2BKhFpusjq_WUTQ_OSwLa1zJ";
-const DONATE_URL = "https://tinyurl.com/Sad-mechty";
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let state = [];
@@ -245,19 +265,22 @@ const fmt = n => n.toLocaleString("ru-RU") + " ₽";
 const escapeHtml = s => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 
 async function loadCells(){
-  const { data, error } = await sb.from("cells").select("*").order("id");
-  if(error){
-    document.getElementById("grid").innerHTML = `<div style="width:100%; text-align:center; padding:20px; color:#d32f2f; font-weight:bold;">Ошибка: ${escapeHtml(error.message)}<br>Убедитесь, что SQL-код выполнен в Supabase.</div>`;
-    return;
+  try {
+    const { data, error } = await sb.from("cells").select("*").order("id");
+    if(error) throw error;
+    state = data;
+    render();
+  } catch (err) {
+    document.getElementById("grid").innerHTML = `<div style="width:100%; text-align:center; padding:20px; color:#d32f2f; font-weight:bold;">Ошибка загрузки базы данных.<br>Проверьте, выполнен ли SQL-код в Supabase.</div>`;
   }
-  state = data;
-  render();
 }
 
 function render(){
   const grid = document.getElementById("grid");
   grid.innerHTML = "";
   let total = 0;
+
+  if(!state || state.length === 0) return;
 
   state.forEach(c=>{
     const b = document.createElement("button");
@@ -306,19 +329,26 @@ async function confirmTake(){
   const btn = document.getElementById("btnConfirm");
   btn.disabled = true; btn.textContent = "Бронируем…";
 
-  const { error } = await sb.rpc("reserve_cell", { p_id: current.id, p_name: name });
+  try {
+    const { error } = await sb.rpc("reserve_cell", { p_id: current.id, p_name: name });
+    if(error) throw error;
 
-  btn.disabled = false; btn.textContent = "Поддержать";
-
-  if(error){
-    showToast("Ошибка: " + error.message);
-    return;
+    closeModal();
+    await loadCells();
+    
+    // Показываем окно с оплатой
+    document.getElementById("mAmountQR").textContent = fmt(current.price);
+    document.getElementById("overlayQR").classList.add("show");
+  } catch (err) {
+    showToast("Ошибка: " + (err.message || "попробуйте позже"));
+  } finally {
+    btn.disabled = false; btn.textContent = "Забронировать";
   }
+}
 
-  closeModal();
-  await loadCells();
-  showToast(`Участок забронирован за «${name}»!`);
-  setTimeout(()=> window.open(DONATE_URL, "_blank"), 800);
+function closeQR(){
+  document.getElementById("overlayQR").classList.remove("show");
+  showToast("Спасибо! Как только мы проверим оплату, участок станет ярким.");
 }
 
 let toastTimer;
@@ -331,8 +361,10 @@ function showToast(msg){
 }
 
 document.getElementById("overlay").addEventListener("click", e=>{ if(e.target.id === "overlay") closeModal(); });
+document.getElementById("overlayQR").addEventListener("click", e=>{ if(e.target.id === "overlayQR") closeQR(); });
+
 document.addEventListener("keydown", e=>{
-  if(e.key === "Escape") closeModal();
+  if(e.key === "Escape") { closeModal(); closeQR(); }
   if(e.key === "Enter" && document.getElementById("overlay").classList.contains("show")) confirmTake();
 });
 
