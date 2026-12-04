@@ -172,9 +172,10 @@
   <div class="modal">
     <h3>Участок забронирован!</h3>
     <div class="amount-big" id="mAmountQR">— ₽</div>
-    <div class="sbp-alert">⚠️ Ссылка на оплату работает только на телефоне. Если вы с компьютера, откройте её на смартфоне.</div>
-    <p>Нажмите кнопку ниже, чтобы перейти к оплате через приложение банка.</p>
-    <button class="btn btn-primary" style="width: 100%; margin-bottom: 15px; padding: 18px;" onclick="window.open('https://tinyurl.com/Sad-mechty', '_blank')">Перейти к оплате</button>
+    <div class="sbp-alert">⚠️ Ссылка на оплату открывается только на телефоне (в приложении Ozon или мобильном браузере).</div>
+    <p>Нажмите кнопку ниже, чтобы перейти к оплате.</p>
+    <!-- Ваша прямая ссылка на оплату -->
+    <button class="btn btn-primary" style="width: 100%; margin-bottom: 15px; padding: 18px;" onclick="window.open('https://finance.ozon.ru/apps/sbp/ozonbankpay/01a240d2-ee83-722c-8821-4e9bdfdb8da5', '_blank')">Перейти к оплате</button>
     <button class="btn btn-ghost" onclick="closeQR()" style="width: 100%;">Я уже оплатил(а)</button>
   </div>
 </div>
@@ -184,11 +185,9 @@
 <!-- Подключаем Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // ВАШИ КЛЮЧИ
   const SUPABASE_URL = "https://bgvzcxjuybtwciculerl.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_zntNwBc2BKhFpusjq_WUTQ_OSwLa1zJ";
 
-  // Создаем клиент
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   let state = [];
   let current = null;
@@ -196,7 +195,6 @@
   const fmt = n => n.toLocaleString("ru-RU") + " ₽";
   const escapeHtml = s => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 
-  // Загрузка данных
   async function loadCells(){
     try {
       const { data, error } = await sb.from("cells").select("*").order("id");
@@ -208,7 +206,6 @@
     }
   }
 
-  // Отрисовка
   function render(){
     const grid = document.getElementById("grid");
     grid.innerHTML = "";
@@ -238,7 +235,6 @@
     document.getElementById("barFill").style.width = Math.min(100, total / 2_000_000 * 100) + "%";
   }
 
-  // Модалки
   function openModal(cell){
     current = cell;
     document.getElementById("mAmount").textContent = fmt(cell.price);
@@ -294,7 +290,6 @@
     toastTimer = setTimeout(()=>t.classList.remove("show"), 3500);
   }
 
-  // Закрытие по клику
   document.getElementById("overlay").addEventListener("click", e=>{ if(e.target.id === "overlay") closeModal(); });
   document.getElementById("overlayQR").addEventListener("click", e=>{ if(e.target.id === "overlayQR") closeQR(); });
   document.addEventListener("keydown", e=>{
@@ -302,7 +297,6 @@
     if(e.key === "Enter" && document.getElementById("overlay").classList.contains("show")) confirmTake();
   });
 
-  // Запуск
   loadCells();
   setInterval(loadCells, 20000);
 </script>
